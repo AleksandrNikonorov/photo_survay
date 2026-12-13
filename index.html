@@ -189,14 +189,17 @@
     .lightbox__img { transition: opacity 280ms ease; }
     .lightbox__close{position:absolute;top:24px;right:24px;width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;color:#fff;z-index:2;pointer-events:auto}
     .lightbox.open .lightbox__close{display:flex}
+    .scale-guide{padding-left:var(--sp6);color:var(--muted)}
+    .scale-guide span{white-space:nowrap}
     .scale-list{display:grid;gap:var(--sp6)}
     .scale-item{display:grid;gap:var(--sp3)}
     .scale-lbl{font-size:var(--text-sm);font-weight:600;color:var(--text)}
     .scale-labels{display:flex;justify-content:space-between;font-size:var(--text-xs);color:var(--muted);gap:var(--sp4)}
-    .scale-opts{display:flex;gap:var(--sp2);justify-content:space-between}
-    .scale-opts label{flex:1;display:grid;place-items:center;gap:.3rem;cursor:pointer}
+    .scale-labels span:last-child{text-align:right}
+    .scale-opts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--sp1)}
+    .scale-opts label{display:grid;place-items:center;min-height:44px;cursor:pointer}
     .scale-opts input[type=radio]{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
-    .scale-dot{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);display:grid;place-items:center;font-size:var(--text-xs);font-weight:600;color:var(--muted);transition:all var(--tr);margin:0 auto}
+    .scale-dot{width:min(36px,100%);aspect-ratio:1;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);display:grid;place-items:center;font-size:var(--text-xs);font-weight:600;color:var(--muted);transition:all var(--tr);margin:0 auto}
     .scale-opts input:checked+.scale-dot{background:var(--primary);border-color:var(--primary);color:#fff;transform:scale(1.08)}
     .accent-card{padding:var(--sp5);margin:var(--sp5);border-radius:var(--r-xl);background:color-mix(in srgb,var(--primary) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--primary) 20%,transparent);display:grid;gap:var(--sp3)}
     .accent-title{display:flex;align-items:center;gap:var(--sp3);font-size:var(--text-sm);font-weight:700;color:var(--primary)}
@@ -247,8 +250,9 @@
       <div class="lead">
         <div class="eyebrow">Photo Study Survey</div>
         <h1>Привет!</h1>
-        <p>Мы проводим исследование того, как способ просмотра изображений в цифровой среде влияет на восприятие фотосерий.</p>
-        <p>Прохождение займёт 3–4 минуты. Исследование полностью анонимное, все данные используются только в обобщённом виде.</p>
+        <p>Мы проводим исследование влияния способов организации визуальных объектов на цифровых платформах на паттерны восприятия пользователя.</p>
+        <p>Прохождение займёт 3–4 минуты.</p>
+        <p>Исследование полностью анонимное, все данные будут использованы только в обобщённом виде.</p>
       </div>
       <div class="actions"><button class="btn btn-p" id="btnStart">Начать</button></div>
     </div>
@@ -345,7 +349,19 @@
 
   <section class="screen screen-scrollable" id="s-q">
     <div class="panel stack">
-      <div class="lead"><div class="block-badge" id="qBadge"></div><h2>Оцените впечатление</h2><p>Оцените по шкале от 1 до 7, где 1 — совершенно не согласен, 7 — полностью согласен.</p></div>
+      <div class="lead">
+        <div class="block-badge" id="qBadge"></div>
+        <h2>Инструкция</h2>
+        <p>Оцените, насколько вы согласны с приведёнными ниже утверждениями, исходя из вашего опыта просмотра набора изображений и выполнения заданий.</p>
+        <div>
+          <p>Используйте шкалу от 1 до 7, где:</p>
+          <ul class="scale-guide">
+            <li>1 — совершенно <span>не согласен(-на)</span>;</li>
+            <li>7 — полностью <span>согласен(-на)</span>.</li>
+          </ul>
+        </div>
+      </div>
+      <h2>Вопросы</h2>
       <div class="scale-list" id="scaleList"></div>
       <div class="err-msg" id="errQ">Нужно ответить на все вопросы.</div>
       <div class="actions"><button class="btn btn-p" id="btnFinish">Далее</button></div>
@@ -388,33 +404,16 @@ const CFG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycbz0SEMiuLGr5Oe7yLSMaPVPgeFMX0xVMvbqDinTbbJCUcMzdr15iwp8XCjK8KKQ8ZXclw/exec',
   N: 9,
   viewing_time_sec: 60,
-  sets_desktop: [
-    { id: 'set_a', path: './photos/set_a/', target_photo_id: 8 },
-    { id: 'set_b', path: './photos/set_b/', target_photo_id: 5 },
-    { id: 'set_c', path: './photos/set_c/', target_photo_id: 8 },
-  ],
-  sets_mobile: [
-    { id: 'set_d', path: './photos/set_d/', target_photo_id: 5 },
-    { id: 'set_e', path: './photos/set_e/', target_photo_id: 2 },
-    { id: 'set_f', path: './photos/set_f/', target_photo_id: 4 },
-  ],
-  viz_types: ['grid', 'grid', 'grid', 'scroll_h', 'scroll_v'],
-  latin_square: [
-    ['grid','scroll_h','scroll_v'],
-    ['grid','scroll_v','scroll_h'],
-    ['scroll_h','grid','scroll_v'],
-    ['scroll_h','scroll_v','grid'],
-    ['scroll_v','grid','scroll_h'],
-    ['scroll_v','scroll_h','grid'],
-  ],
+  photo_set: { id: 'set_b', target_photo_id: 5, legacy_index: 1 },
+  viz_types: ['grid', 'scroll_h', 'scroll_v'],
   scales: [
-    { id:'q1', lbl:'q1', text:'Изображения воспринимались как связанная подборка, а не как отдельные несвязанные элементы', l:'Совершенно не согласен', r:'Полностью согласен' },
-    { id:'q2', lbl:'q2', text:'Способ просмотра помогал воспринимать серию целостно', l:'Совершенно не согласен', r:'Полностью согласен' },
-    { id:'q3', lbl:'q3', text:'Мне было легко сосредоточить внимание на серии', l:'Совершенно не согласен', r:'Полностью согласен' },
-    { id:'q4', lbl:'q4', text:'Мне было легко найти целевое изображение', l:'Совершенно не согласен', r:'Полностью согласен' },
-    { id:'q5', lbl:'q5', text:'Мне было легко удерживать изображения в памяти', l:'Совершенно не согласен', r:'Полностью согласен' },
-    { id:'q6', lbl:'q6', text:'Мне пришлось приложить много усилий, чтобы выполнить задания', l:'Совершенно не согласен', r:'Полностью согласен' },
-    { id:'q7', lbl:'q7', text:'Я чувствовал(-а) себя раздражённым(-ой) и уставшим(-ей) при выполнении заданий', l:'Совершенно не согласен', r:'Полностью согласен' },
+    { id:'q1', text:'Я воспринимал(а) изображения как связанные между собой, а не как отдельные несвязанные элементы.' },
+    { id:'q2', text:'Мне было легко сформировать общее представление о содержании всей подборки изображений.' },
+    { id:'q3', text:'Мне было легко сохранять концентрацию внимания при просмотре изображений.' },
+    { id:'q4', text:'Мне было легко находить нужные изображения среди остальных.' },
+    { id:'q5', text:'Мне было легко запомнить порядок расположения изображений.' },
+    { id:'q6', text:'Для выполнения заданий мне требовались значительные умственные усилия.' },
+    { id:'q7', text:'Во время просмотра изображений и выполнения заданий я испытывал(а) раздражение.' },
   ]
 };
 
@@ -426,7 +425,6 @@ const S = {
   screen_w: screen.width, screen_h: screen.height, viewport_w: innerWidth, viewport_h: innerHeight, pixel_ratio: devicePixelRatio || 1,
   user_agent: navigator.userAgent, time_of_day_h: new Date().getHours(), connection: navigator.connection?.effectiveType || 'unknown',
   is_mobile_auto: /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || window.innerWidth < 768,
-  photo_sets: [],
   combination_variant: null, block_order: [], blocks: [], currentBlockIndex: 0,
   events: [], q_open_times: {},
   timerInterval: null, preload_cache: {}, selectedSearchId: null,
@@ -441,25 +439,13 @@ function toast(msg,d=2800){const el=document.getElementById('toast');el.textCont
 function logEv(type,x={}){const ev={type,ts:Math.round(performance.now()),...x};S.events.push(ev);const b=S.blocks[S.currentBlockIndex];if(b)b.events.push(ev)}
 function updateProg(pct){document.getElementById('progBar').style.width=pct+'%'}
 function go(id){const order=['s-welcome','s-profile','s-block-instr','s-preload','s-stim','s-search-instr','s-search','s-sort-instr','s-sort','s-q','s-done'];document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);const idx=order.indexOf(id);if(idx>=0)updateProg(Math.round(idx/(order.length-1)*100));lucide.createIcons();refreshPageScrollIndicator()}
-function getCurrentSets(){return S.device_type==='mobile'?CFG.sets_mobile:CFG.sets_desktop}
-function getSetById(id){return [...CFG.sets_desktop,...CFG.sets_mobile].find(s=>s.id===id)}
 function initRandomization() {
-
-  // Возвращаем рандом...
-  S.photo_sets = getCurrentSets();
-  const setIdx = Math.floor(Math.random() * S.photo_sets.length);
-  const vizIdx = Math.floor(Math.random() * CFG.viz_types.length);
-  const chosenSet = S.photo_sets[setIdx];
-  const chosenViz = CFG.viz_types[vizIdx];
-
-  // Это убрать
-  // S.photo_sets = getCurrentSets();
-  // const setIdx = Math.floor(Math.random() * S.photo_sets.length);
-  // const chosenSet = S.photo_sets[setIdx];
-  // const chosenViz = 'grid';
+  const chosenSet = CFG.photo_set;
+  const chosenViz = CFG.viz_types[Math.floor(Math.random() * CFG.viz_types.length)];
 
   S.combination_variant = `${chosenSet.id}__${chosenViz}`;
-  S.block_order = [setIdx];
+  // Сохраняем прежний индекс набора B в выгрузке.
+  S.block_order = [chosenSet.legacy_index];
   S.blocks = [{
     photoset: chosenSet.id,
     viz_type: chosenViz,
@@ -502,8 +488,8 @@ function showBlockInstr() {
 }
 document.getElementById('btnBlockStart').addEventListener('click',()=>startPreload());
 
-function imageUrl(blockIdx,n){const set=getSetById(S.blocks[blockIdx].photoset);return `${set.path}${n}.jpg`}
-function preloadBlockImages(blockIdx){return new Promise(resolve=>{const total=CFG.N;let loaded=0;const bar=document.getElementById('preloadBar');const meta=document.getElementById('preloadMeta');const ready=document.getElementById('btnPreloadReady');ready.disabled=true;bar.style.width='0%';meta.textContent=`0 / ${total} загружено`;const set=getSetById(S.blocks[blockIdx].photoset);const cache=[];for(let i=1;i<=total;i++){const img=new Image();img.onload=img.onerror=()=>{loaded++;cache[i]=img;bar.style.width=((loaded/total)*100)+'%';meta.textContent=`${loaded} / ${total} загружено`;if(loaded===total){S.preload_cache[set.id]=cache;ready.disabled=false;resolve()}};img.src=`${set.path}${i}.jpg`}})}
+function imageUrl(blockIdx,n){return `./photos/${S.blocks[blockIdx].photoset}/${n}.jpg`}
+function preloadBlockImages(blockIdx){return new Promise(resolve=>{const total=CFG.N;let loaded=0;const bar=document.getElementById('preloadBar');const meta=document.getElementById('preloadMeta');const ready=document.getElementById('btnPreloadReady');ready.disabled=true;bar.style.width='0%';meta.textContent=`0 / ${total} загружено`;const cache=[];for(let i=1;i<=total;i++){const img=new Image();img.onload=img.onerror=()=>{loaded++;cache[i]=img;bar.style.width=((loaded/total)*100)+'%';meta.textContent=`${loaded} / ${total} загружено`;if(loaded===total){S.preload_cache[S.blocks[blockIdx].photoset]=cache;ready.disabled=false;resolve()}};img.src=imageUrl(blockIdx,i)}})}
 function startPreload(){go('s-preload');preloadBlockImages(S.currentBlockIndex)}
 document.getElementById('btnPreloadReady').addEventListener('click',()=>startBlock())
 
@@ -652,10 +638,15 @@ function buildScales(blockIndex) {
 
   S.qScreenOpenTime = performance.now(); // ← время открытия экрана
 
-  CFG.scales.forEach(sc => {
+  CFG.scales.forEach((sc, index) => {
     const item = document.createElement('div');
     item.className = 'scale-item';
-    item.innerHTML = `<div class="scale-lbl">${sc.text}</div><div class="scale-labels"><span>${sc.l}</span><span>${sc.r}</span></div><div class="scale-opts" role="radiogroup" aria-label="${sc.lbl}">${Array.from({length:7},(_,k)=>`<label><input type="radio" name="b${blockIndex}_${sc.id}" value="${k+1}"><div class="scale-dot">${k+1}</div></label>`).join('')}</div>`;
+    item.innerHTML = `
+      <div class="scale-lbl" id="label-${sc.id}">${index + 1}. ${sc.text}</div>
+      <div class="scale-labels"><span>Совершенно не согласен(-на)</span><span>Полностью согласен(-на)</span></div>
+      <div class="scale-opts" role="radiogroup" aria-labelledby="label-${sc.id}">
+        ${Array.from({length:7},(_,k)=>`<label><input type="radio" name="b${blockIndex}_${sc.id}" value="${k+1}"><div class="scale-dot">${k+1}</div></label>`).join('')}
+      </div>`;
 
     S.q_open_times[sc.id] = null; // ← сброс, заполнится по клику
 
