@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Как запоминают фотографии</title>
+  <link rel="stylesheet" href="dashboard/style.css">
+</head>
+<body>
+<header>
+  <div class="width bar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>Фотосерия</div>
+    <div class="actions" id="local" hidden>
+      <button id="more">+1 ответ</button><button id="demo" hidden>Вернуть демо</button>
+      <button id="import">Открыть файл</button>
+      <input type="file" hidden id="file" accept=".json,.csv,.tsv">
+    </div>
+    <div class="actions" id="live" hidden><span>Проверка каждые 15 с</span><button id="refresh">Обновить</button></div>
+    <button id="connect" hidden>Источник данных</button>
+  </div>
+</header>
+<dialog id="settings">
+  <form id="connection">
+    <h2>Google Таблица</h2>
+    <p>Лист responses должен быть доступен для чтения по ссылке. Адрес хранится только в этом браузере. Для закрытой таблицы используйте приватный Apps Script.</p>
+    <label>Ссылка на таблицу<input type="url" required id="address" placeholder="https://docs.google.com/spreadsheets/d/…"></label>
+    <p id="connection-error" role="alert"></p>
+    <div class="actions"><button type="submit" id="apply">Подключить</button><button id="cancel" type="button">Отмена</button><button type="button" id="forget">Отключить</button></div>
+  </form>
+</dialog>
+<main class="width">
+  <div class="bar source"><span id="status" role="status">Подготовка данных…</span><span><span id="quality"></span><span data-tip="sample"></span></span></div>
+  <p id="error" role="alert" hidden></p>
+  <div class="bar heading">
+    <h1>Как запоминают фотографии</h1>
+    <div class="actions">
+      <select id="set" aria-label="Фотосерия"><option value="all">Все серии</option></select>
+      <select id="device" aria-label="Устройство"><option value="all">Все устройства</option><option value="mobile">Телефон</option><option value="desktop">Компьютер</option></select>
+      <select id="mode" aria-label="Режим просмотра"><option value="-1">Все режимы</option><option value="0">Сетка</option><option value="1">По горизонтали</option><option value="2">По вертикали</option></select>
+    </div>
+  </div>
+  <div class="bar filters">
+    <div class="actions" id="date-filter" hidden>
+      <select id="day" aria-label="Дни с ответами"></select>
+      <label>С <input type="date" id="since" aria-label="Дата начала, Москва"></label>
+      <label>По <input type="date" id="until" aria-label="Дата окончания, Москва"></label>
+      <button id="all-days">Все даты</button>
+      <span>МСК<span data-tip="dates"></span></span>
+    </div>
+    <button id="reset">Сбросить фильтры</button>
+  </div>
+  <p id="sample-note"></p>
+  <nav class="views" aria-label="Разделы дашборда">
+    <a href="#overview" id="results-link" aria-current="page">Результаты</a>
+    <a href="#participants" id="people-link">Участники</a>
+  </nav>
+  <p id="empty" hidden></p>
+  <div id="people-panel" hidden>
+    <section>
+      <div class="bar"><h2>Кто прошёл опрос<span data-tip="sample"></span></h2><strong id="people-total"></strong></div>
+      <div class="profile" id="profile"></div>
+    </section>
+    <section>
+      <div class="bar">
+        <h2>Сон и бодрствование к началу опроса<span data-tip="timeline"></span></h2>
+        <label class="sleep-picker">Сон прошлой ночью <select id="sleep-filter"></select></label>
+      </div>
+      <p id="sleep-count" aria-live="polite"></p>
+      <div class="sleep-line sleep-labels">
+        <span>Анкета</span><span>Сон<span data-tip="sleep"></span></span><span>После пробуждения<span data-tip="awake"></span></span>
+      </div>
+      <div id="sleep-lines"></div>
+      <div class="bar sleep-bottom">
+        <small>Одна строка — одна анкета. Номера даны в порядке поступления в текущей выборке.</small>
+        <div class="actions" id="sleep-pages">
+          <button id="sleep-prev" aria-label="Более новые анкеты">Новее</button>
+          <span id="sleep-page"></span>
+          <button id="sleep-next" aria-label="Более ранние анкеты">Раньше</button>
+        </div>
+      </div>
+    </section>
+    <section>
+      <div class="bar"><h2>Сон, внимание и усилия<span data-tip="split"></span></h2>
+        <div class="switch" aria-label="Сравнить группы по времени" role="group">
+          <button id="by-sleep" aria-pressed="true">По сну</button>
+          <button id="by-awake" aria-pressed="false">По бодрствованию</button>
+        </div>
+      </div>
+      <p>Участников не спрашивали об усталости напрямую. Сравните, как они оценили концентрацию, усилия и раздражение и как справились с заданиями.</p>
+      <div class="hours-layout">
+        <div>
+          <div class="medians" id="medians"></div>
+          <div class="bar"><label for="cut" id="hour-label">Сон прошлой ночью</label><span><output id="cut-value" for="cut"></output><span data-tip="split"></span></span></div>
+          <div id="hours-plot"></div>
+          <input id="cut" type="range" min="1" max="12" step="1" value="7">
+          <p class="foot" id="plot-description"></p>
+        </div>
+        <div>
+          <div id="cohorts" aria-live="polite"></div>
+          <div id="cohort-metrics"></div>
+        </div>
+      </div>
+      <p class="foot">Время поиска — медиана верных ответов. Для остальных показателей приведены средние или доли. Чем выше оценка концентрации, тем легче было сосредоточиться. При малых группах один ответ может заметно изменить сравнение.</p>
+    </section>
+    <section id="associations">
+      <h2>Как сон и бодрствование связаны с результатами?<span data-tip="corr"></span></h2>
+      <p>Каждое число — корреляция Спирмена между часами из заголовка столбца и показателем в строке. Например, плюс в строке «Кадры на своих местах» означает, что участники с большим числом часов обычно ставили больше кадров правильно.</p>
+      <div id="correlations"></div>
+      <p id="sleep-awake"></p>
+      <details>
+        <summary>Как читать коэффициент ρ</summary>
+        <p>Упорядочиваем анкеты по одному показателю, затем по другому и сравниваем два порядка. Чем ближе ρ к +1, тем чаще показатели растут вместе. Ближе к −1 — при росте одного второй обычно снижается. Около нуля нет явной тенденции в одну сторону. Для времени поиска плюс означает более долгий поиск.</p>
+        <p>Учитываем общие фильтры даты, серии, устройства и режима. Берём точные часы без деления на группы, поэтому ползунок и выбор длительности сна в списке анкет на эту таблицу не влияют.</p>
+        <p>n — число анкет с обоими значениями. При n меньше 3 или одинаковых значениях одного показателя ставим прочерк. Малые выборки дают неустойчивые оценки. Корреляция не устанавливает причину.</p>
+      </details>
+    </section>
+  </div>
+  <div id="results" hidden>
+    <section class="gallery">
+      <div class="bar">
+        <h2><span id="gallery-title">Какие кадры вернули на своё место?</span><span data-tip="gallery"></span></h2>
+        <select id="gallery-set" aria-label="Фотосерия в галерее и матрице"></select>
+        <div class="switch"><button aria-pressed="true" id="recall">Порядок</button><button id="search" aria-pressed="false">Поиск</button></div>
+      </div>
+      <div id="pictures"></div>
+      <div class="bar caption"><span id="detail" aria-live="polite"></span><span id="size"></span></div>
+    </section>
+    <div class="columns">
+      <section>
+        <h2>Сравнение режимов<span data-tip="modes"></span></h2>
+        <p>Как участники искали нужный кадр своей серии и восстанавливали порядок</p>
+        <div id="comparison"></div>
+        <p class="foot">Время — медиана для верных ответов. «На месте» — среднее число точных совпадений из 9.</p>
+        <p class="foot"><strong>ρ порядка</strong> сравнивает исходное место каждого кадра с местом, которое выбрал участник. В таблице показано среднее по анкетам режима.</p>
+        <details>
+          <summary>Почему ρ и число совпадений различаются?</summary>
+          <p>Если поменять местами кадры №1 и №2, на месте останутся 7 из 9, а ρ Спирмена составит +0,98. Если поменять №1 и №9, совпадений тоже будет 7, но ρ снизится до −0,07. Чем дальше кадры от исходных мест, тем ниже коэффициент.</p>
+          <p>При точном порядке ρ равен +1, при обратном — −1. Значение около нуля означает, что по исходной позиции трудно предсказать выбранную.</p>
+        </details>
+      </section>
+      <section>
+        <div class="bar">
+          <h2>Динамика<span data-tip="trend"></span></h2>
+          <select id="metric" aria-label="Показатель динамики"><option value="exact">На месте из 9</option><option value="accuracy">Верный поиск, %</option><option value="rho">Порядок, ρ</option></select>
+        </div>
+        <div id="chart"></div>
+        <div class="bar"><label for="step">Анкета <strong id="step-n"></strong></label><input type="range" id="step" min="1" value="1"></div>
+        <div id="legend"></div>
+        <p class="foot">Накопительные значения по времени получения. Ползунок показывает результаты к выбранной анкете.</p>
+      </section>
+    </div>
+    <div class="columns">
+      <section>
+        <h2>Где путают кадры<span data-tip="matrix"></span></h2>
+        <p>В строках — исходные кадры, в столбцах — места, куда их поставили. Значения в процентах.</p>
+        <p id="matrix-set"></p><div id="matrix"></div>
+        <p id="cell" aria-live="polite"></p>
+      </section>
+      <div class="side">
+        <section>
+          <h2>Ощущение и результат<span data-tip="ratings"></span></h2>
+          <p>Лёгкость запоминания по оценке участника (Q5)</p>
+          <div id="ratings"></div>
+          <p class="foot">Длина полосы показывает среднее число совпадений из 9. Оценка 1 — полное несогласие, 7 — полное согласие.</p>
+        </section>
+        <section>
+          <h2>Последняя анкета в выборке<span data-tip="last"></span></h2>
+          <p id="last-meta"></p>
+          <div id="last"></div>
+          <p id="last-summary"></p>
+        </section>
+      </div>
+    </div>
+    <section>
+      <h2>Как оценили просмотр<span data-tip="scales"></span></h2>
+      <p>Средние оценки по шкале от 1 до 7. Высокие оценки усилия и раздражения означают больший дискомфорт.</p>
+      <div id="scales"></div>
+    </section>
+  </div>
+  <footer>Учитывается первая серия каждой анкеты. Внутри серии порядок фиксирован, поэтому запоминаемость кадра и эффект его позиции связаны.</footer>
+</main>
+<script src="dashboard/model.js"></script>
+<script src="dashboard/source.js"></script>
+<div id="tip" role="tooltip" hidden></div>
+<script src="dashboard/help.js"></script>
+<script src="dashboard/participants.js"></script>
+<script src="dashboard/app.js"></script>
+</body>
+</html>
